@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Eric_直播報價換算器</title>
+<style>
+  :root{
+    --bg:#0e1116;
+    --panel:#161b23;
+    --panel2:#1d2430;
+    --line:#2a3342;
+    --text:#e8ecf2;
+    --muted:#8b96a8;
+    --price:#ffc94d;
+    --ok:#3ddc84;
+    --warn:#ff5f56;
+    --accent:#4da3ff;
+    --kr:#4da3ff;
+    --jp:#ff7a9e;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    max-width:520px;
+    margin:0 auto;
+    padding:14px 14px 40px;
+  }
+
+  /* ===== 首頁 ===== */
+  #home{display:flex;flex-direction:column;justify-content:center;min-height:82vh;gap:16px}
+  #home .title{text-align:center;margin-bottom:8px}
+  #home .title .big{font-size:24px;font-weight:800;letter-spacing:1px}
+  #home .title .sub{font-size:13px;color:var(--muted);margin-top:6px}
+  .countryCard{
+    display:flex;align-items:center;gap:16px;
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:22px 20px;cursor:pointer;transition:transform .1s, border-color .15s;
+  }
+  .countryCard:active{transform:scale(.98)}
+  .countryCard .flag{font-size:44px;line-height:1}
+  .countryCard .info{flex:1}
+  .countryCard .name{font-size:20px;font-weight:800}
+  .countryCard .desc{font-size:13px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+  .countryCard .arrow{font-size:22px;color:var(--muted)}
+  .countryCard.kr{border-left:4px solid var(--kr)}
+  .countryCard.jp{border-left:4px solid var(--jp)}
+
+  /* ===== 計算頁 ===== */
+  #calc{display:none}
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .topbar .back{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-size:14px;font-weight:700;padding:8px 14px;cursor:pointer;
+  }
+  .topbar .where{font-size:16px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .topbar .where .tag{
+    font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;color:#08111f;
+  }
+  .saved{font-size:12px;color:var(--ok);margin-left:auto;opacity:0;transition:opacity .3s}
+  .saved.show{opacity:1}
+
+  .board{
+    background:linear-gradient(180deg,#12161d,#0b0e13);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 16px 14px;
+    text-align:center;
+    margin-bottom:12px;
+  }
+  .board .label{font-size:13px;color:var(--muted);letter-spacing:2px;margin-bottom:2px}
+  .board .price{
+    font-size:76px;font-weight:800;line-height:1.1;
+    color:var(--price);
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 0 24px rgba(255,201,77,.25);
+  }
+  .board .price .unit{font-size:26px;font-weight:600;color:var(--muted);margin-right:4px}
+  .board.floored .price{color:var(--warn);text-shadow:0 0 24px rgba(255,95,86,.3)}
+  .board .flag{display:none;margin-top:6px;font-size:14px;font-weight:700;color:var(--warn)}
+  .board.floored .flag{display:block}
+  .board .steps{
+    display:flex;justify-content:space-around;gap:6px;
+    margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+  }
+  .board .steps div{flex:1}
+  .board .steps .k{font-size:12px;color:var(--muted);margin-bottom:2px}
+  .board .steps .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .board .rateRows{
+    margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .board .rRow{
+    display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:baseline;
+    text-align:left;
+  }
+  .board .rRow .rk{font-size:12px;color:var(--muted);white-space:nowrap}
+  .board .rRow .rv{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+  .board .rRow .rk2{font-size:12px;color:var(--muted)}
+  .board .rRow .rp{font-size:13px;color:var(--muted);white-space:nowrap}
+  .board .rRow .rp b{color:var(--ok);font-variant-numeric:tabular-nums;font-size:16px}
+  .board .steps .k{white-space:nowrap}
+
+  .inputCard{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;margin-bottom:12px;
+  }
+  .inputCard label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  .krwRow{display:flex;gap:8px;align-items:center}
+  .krwRow input{
+    flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-size:32px;font-weight:700;padding:10px 12px;width:100%;
+    font-variant-numeric:tabular-nums;
+  }
+  .krwRow input:focus{outline:none;border-color:var(--accent)}
+  .krwRow .clear{
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    color:var(--muted);font-size:15px;padding:0 16px;height:58px;cursor:pointer;
+  }
+  .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .quick button{
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-size:15px;font-weight:600;padding:12px 0;cursor:pointer;
+    font-variant-numeric:tabular-nums;
+  }
+  .quick button:active{background:var(--line)}
+
+  details{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    margin-bottom:12px;overflow:hidden;
+  }
+  summary{
+    padding:13px 14px;font-size:14px;font-weight:700;cursor:pointer;list-style:none;
+    display:flex;justify-content:space-between;align-items:center;color:var(--text);
+  }
+  summary::after{content:"▾";color:var(--muted);transition:transform .2s}
+  details[open] summary::after{transform:rotate(180deg)}
+  .set{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .set .full{grid-column:1/-1}
+  .field label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+  .field input,.field select{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    color:var(--text);font-size:17px;font-weight:600;padding:9px 10px;
+    font-variant-numeric:tabular-nums;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .segs{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .segs button{
+    flex:1;background:transparent;border:none;color:var(--muted);
+    font-size:14px;font-weight:700;padding:10px 0;cursor:pointer;
+  }
+  .segs button.on{background:var(--accent);color:#08111f}
+  .quickSet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .quickSet input{
+    width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    color:var(--text);font-size:15px;font-weight:600;padding:8px;text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+  .hint{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.6}
+  .hint b{color:var(--text)}
+</style>
+</head>
+<body>
+
+<!-- ============ 首頁：選擇直播模式 ============ -->
+<div id="home">
+  <div class="title">
+    <div class="big">直播報價換算器</div>
+    <div class="sub">選擇今天的直播場次</div>
+  </div>
+  <div class="countryCard kr" onclick="enter('kr')">
+    <div class="flag">🇰🇷</div>
+    <div class="info">
+      <div class="name">韓國直播</div>
+      <div class="desc" id="krDesc">韓元 ₩ ÷ 匯率 → 台幣售價</div>
+    </div>
+    <div class="arrow">›</div>
+  </div>
+  <div class="countryCard jp" onclick="enter('jp')">
+    <div class="flag">🇯🇵</div>
+    <div class="info">
+      <div class="name">日本直播</div>
+      <div class="desc" id="jpDesc">日幣 ¥ × 匯率 → 台幣售價</div>
+    </div>
+    <div class="arrow">›</div>
+  </div>
+</div>
+
+<!-- ============ 計算頁 ============ -->
+<div id="calc">
+  <div class="topbar">
+    <button class="back" onclick="goHome()">‹ 換場次</button>
+    <div class="where"><span id="whereFlag">🇰🇷</span><span id="whereName">韓國直播</span><span class="tag" id="whereTag">KRW</span></div>
+    <span class="saved" id="saved">設定已儲存 ✓</span>
+  </div>
+
+  <div class="board" id="board">
+    <div class="label">建 議 售 價</div>
+    <div class="price"><span class="unit">NT$</span><span id="finalPrice">0</span></div>
+    <div class="flag">⚠ 低於底價，已自動採用最低售價</div>
+    <div class="rateRows">
+      <div class="rRow">
+        <span class="rk" id="costLabel">成本（÷42）</span>
+        <span class="rv" id="costShow">0</span>
+        <span class="rk2">毛利</span>
+        <span class="rp"><b id="profit1">0</b> 元（<b id="profit1Pct">0%</b>）</span>
+      </div>
+      <div class="rRow" id="realRow">
+        <span class="rk" id="costRealLabel">成本（÷45）</span>
+        <span class="rv" id="costRealShow">0</span>
+        <span class="rk2">毛利</span>
+        <span class="rp"><b id="profit2">0</b> 元（<b id="profit2Pct">0%</b>）</span>
+      </div>
+    </div>
+    <div class="steps">
+      <div><div class="k">加價後</div><div class="v" id="markedShow">0</div></div>
+      <div><div class="k">進位後</div><div class="v" id="roundedShow">0</div></div>
+    </div>
+  </div>
+
+  <div class="inputCard">
+    <label id="inputLabel">外幣售價</label>
+    <div class="krwRow">
+      <input type="number" inputmode="numeric" id="fxInput" placeholder="輸入外幣價格">
+      <button class="clear" id="btnClear">清除</button>
+    </div>
+    <div class="quick" id="quickBtns"></div>
+  </div>
+
+  <details id="settings">
+    <summary>定價設定</summary>
+    <div class="set">
+      <div class="field">
+        <label id="rateLabel">換算匯率</label>
+        <input type="number" inputmode="decimal" id="rate" step="0.001">
+      </div>
+      <div class="field">
+        <label>最低售價（元）</label>
+        <input type="number" inputmode="numeric" id="floor">
+      </div>
+
+      <div class="field full">
+        <label>加價方式</label>
+        <div class="segs">
+          <button id="modeFixed">加固定金額</button>
+          <button id="modePct">加趴數 %</button>
+        </div>
+      </div>
+      <div class="field" id="fixedField">
+        <label>每件加多少元</label>
+        <input type="number" inputmode="numeric" id="markupFixed">
+      </div>
+      <div class="field" id="pctField" style="display:none">
+        <label>加幾趴（%）</label>
+        <input type="number" inputmode="decimal" id="markupPct">
+      </div>
+      <div class="field">
+        <label>售價進位</label>
+        <select id="rounding">
+          <option value="1">不進位（取整數）</option>
+          <option value="10">進位到 10 元</option>
+          <option value="50">進位到 50 元</option>
+          <option value="100">進位到 100 元</option>
+        </select>
+      </div>
+
+      <div class="field full">
+        <label id="realRateLabel">實際匯率（選填，估真實毛利，不影響售價）</label>
+        <input type="number" inputmode="decimal" id="realRate" step="0.001">
+      </div>
+
+      <div class="field full">
+        <label>快捷金額（6 格自訂）</label>
+        <div class="quickSet">
+          <input type="number" inputmode="numeric" class="qs" data-i="0">
+          <input type="number" inputmode="numeric" class="qs" data-i="1">
+          <input type="number" inputmode="numeric" class="qs" data-i="2">
+          <input type="number" inputmode="numeric" class="qs" data-i="3">
+          <input type="number" inputmode="numeric" class="qs" data-i="4">
+          <input type="number" inputmode="numeric" class="qs" data-i="5">
+        </div>
+      </div>
+
+      <div class="hint" id="formulaHint"></div>
+    </div>
+  </details>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var KEY = 'eric_live_pricer_v2';
+  var country = null;   // 'kr' | 'jp'
+  var mode = 'fixed';
+  var saveTimer = null;
+
+  // 各國預設值與計算方向
+  var PRESET = {
+    kr: {
+      name:'韓國直播', flag:'🇰🇷', tag:'KRW', op:'div',
+      inputLabel:'韓元售價 ₩', rateLabel:'換算匯率（除數）',
+      rate:42, realRate:45, floor:0, fixed:300, pct:30, rounding:10,
+      quick:[1000,3000,5000,10000,20000,50000],
+      formula:'計算公式：<b>韓元 ÷ 匯率 = 台幣成本 → 加價 → 進位 → 卡底價</b>'
+    },
+    jp: {
+      name:'日本直播', flag:'🇯🇵', tag:'JPY', op:'mul',
+      inputLabel:'日幣售價 ¥', rateLabel:'換算匯率（乘數）',
+      rate:0.22, realRate:0.21, floor:0, fixed:300, pct:30, rounding:10,
+      quick:[100,300,500,1000,2000,5000],
+      formula:'計算公式：<b>日幣 × 匯率 = 台幣成本 → 加價 → 進位 → 卡底價</b>'
+    }
+  };
+
+  function fmt(n){ return Math.round(n).toLocaleString('zh-Hant'); }
+
+  function loadAll(){
+    try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; }
+  }
+  function getCfg(c){
+    var all = loadAll();
+    var base = PRESET[c];
+    var s = all[c] || {};
+    return {
+      rate: s.rate !== undefined ? s.rate : base.rate,
+      realRate: s.realRate !== undefined ? s.realRate : base.realRate,
+      floor: s.floor !== undefined ? s.floor : base.floor,
+      fixed: s.fixed !== undefined ? s.fixed : base.fixed,
+      pct: s.pct !== undefined ? s.pct : base.pct,
+      rounding: s.rounding !== undefined ? s.rounding : base.rounding,
+      quick: (s.quick && s.quick.length === 6) ? s.quick : base.quick.slice(),
+      mode: s.mode || 'fixed'
+    };
+  }
+  function saveCfg(){
+    if(!country) return;
+    try{
+      var all = loadAll();
+      var quick = [];
+      document.querySelectorAll('.qs').forEach(function(inp){
+        quick.push(parseFloat(inp.value) || 0);
+      });
+      all[country] = {
+        rate: parseFloat($('rate').value) || PRESET[country].rate,
+        realRate: parseFloat($('realRate').value) || 0,
+        floor: parseFloat($('floor').value) || 0,
+        fixed: parseFloat($('markupFixed').value) || 0,
+        pct: parseFloat($('markupPct').value) || 0,
+        rounding: parseInt($('rounding').value,10) || 10,
+        quick: quick,
+        mode: mode
+      };
+      localStorage.setItem(KEY, JSON.stringify(all));
+      $('saved').classList.add('show');
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function(){ $('saved').classList.remove('show'); }, 1200);
+    }catch(e){}
+  }
+
+  function renderQuick(){
+    var wrap = $('quickBtns');
+    wrap.innerHTML = '';
+    document.querySelectorAll('.qs').forEach(function(inp){
+      var v = parseFloat(inp.value) || 0;
+      if(v <= 0) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '+' + v.toLocaleString('zh-Hant');
+      b.addEventListener('click', function(){
+        var cur = parseFloat($('fxInput').value) || 0;
+        $('fxInput').value = cur + v;
+        calc();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  function setMode(m, silent){
+    mode = m;
+    $('modeFixed').classList.toggle('on', m==='fixed');
+    $('modePct').classList.toggle('on', m==='pct');
+    $('fixedField').style.display = m==='fixed' ? '' : 'none';
+    $('pctField').style.display = m==='pct' ? '' : 'none';
+    if(!silent){ saveCfg(); calc(); }
+  }
+
+  window.enter = function(c){
+    country = c;
+    var p = PRESET[c];
+    var cfg = getCfg(c);
+
+    $('home').style.display = 'none';
+    $('calc').style.display = 'block';
+    $('whereFlag').textContent = p.flag;
+    $('whereName').textContent = p.name;
+    $('whereTag').textContent = p.tag;
+    $('whereTag').style.background = c==='kr' ? 'var(--kr)' : 'var(--jp)';
+    $('inputLabel').textContent = p.inputLabel;
+    $('rateLabel').textContent = p.rateLabel;
+    $('costLabel').textContent = '台幣成本（' + (p.op==='div'?'÷':'×') + cfg.rate + '）';
+    $('formulaHint').innerHTML = p.formula + '<br>設定會自動存在這台裝置，日本／韓國各自記各自的設定。';
+
+    $('rate').value = cfg.rate;
+    $('realRate').value = cfg.realRate || '';
+    $('floor').value = cfg.floor;
+    $('markupFixed').value = cfg.fixed;
+    $('markupPct').value = cfg.pct;
+    $('rounding').value = cfg.rounding;
+    document.querySelectorAll('.qs').forEach(function(inp, i){
+      inp.value = cfg.quick[i];
+    });
+    setMode(cfg.mode, true);
+    $('fxInput').value = '';
+    renderQuick();
+    calc();
+  };
+
+  window.goHome = function(){
+    country = null;
+    $('calc').style.display = 'none';
+    $('home').style.display = 'flex';
+  };
+
+  function calc(){
+    if(!country) return;
+    var p = PRESET[country];
+    var fx = parseFloat($('fxInput').value) || 0;
+    var rate = parseFloat($('rate').value) || (p.op==='div'?1:0);
+    var realRate = parseFloat($('realRate').value) || 0;
+    var floor = parseFloat($('floor').value) || 0;
+    var round = parseInt($('rounding').value,10) || 1;
+    var board = $('board');
+
+    var sym = p.op==='div' ? '÷' : '×';
+    $('costLabel').textContent = '成本（' + sym + rate + '）';
+    $('costRealLabel').textContent = realRate > 0 ? '成本（' + sym + realRate + '）' : '成本（實際）';
+
+    if(fx <= 0 || rate <= 0){
+      $('finalPrice').textContent = '0';
+      $('costShow').textContent = '0';
+      $('costRealShow').textContent = '0';
+      $('markedShow').textContent = '0';
+      $('roundedShow').textContent = '0';
+      $('profit1').textContent = '0';
+      $('profit1Pct').textContent = '0%';
+      $('profit2').textContent = '0';
+      $('profit2Pct').textContent = '0%';
+      board.classList.remove('floored');
+      return;
+    }
+
+    var cost = p.op==='div' ? fx / rate : fx * rate;
+    var marked = mode==='fixed'
+      ? cost + (parseFloat($('markupFixed').value) || 0)
+      : cost * (1 + (parseFloat($('markupPct').value) || 0)/100);
+    var rounded = Math.ceil(marked / round) * round;
+    var final = Math.max(rounded, floor);
+    var isFloored = floor > 0 && rounded < floor;
+
+    $('costShow').textContent = fmt(cost);
+    $('markedShow').textContent = fmt(marked);
+    $('roundedShow').textContent = fmt(rounded);
+    $('finalPrice').textContent = fmt(final);
+    board.classList.toggle('floored', isFloored);
+
+    // 42 列毛利（以換算匯率成本計）
+    var profit1 = final - cost;
+    var pct1 = cost > 0 ? (profit1 / cost * 100) : 0;
+    $('profit1').textContent = fmt(profit1);
+    $('profit1Pct').textContent = pct1.toFixed(1) + '%';
+    var col1 = profit1 >= 0 ? 'var(--ok)' : 'var(--warn)';
+    $('profit1').style.color = col1;
+    $('profit1Pct').style.color = col1;
+
+    // 45 列毛利（以實際匯率成本計）
+    if(realRate > 0){
+      var realCost = p.op==='div' ? fx / realRate : fx * realRate;
+      $('costRealShow').textContent = fmt(realCost);
+      var profit2 = final - realCost;
+      var pct2 = realCost > 0 ? (profit2 / realCost * 100) : 0;
+      $('profit2').textContent = fmt(profit2);
+      $('profit2Pct').textContent = pct2.toFixed(1) + '%';
+      var col2 = profit2 >= 0 ? 'var(--ok)' : 'var(--warn)';
+      $('profit2').style.color = col2;
+      $('profit2Pct').style.color = col2;
+      $('realRow').style.display = '';
+    }else{
+      $('realRow').style.display = 'none';
+    }
+  }
+
+  // 事件綁定
+  ['rate','floor','markupFixed','markupPct','rounding','realRate'].forEach(function(id){
+    $(id).addEventListener('input', function(){ saveCfg(); calc(); });
+  });
+  $('fxInput').addEventListener('input', calc);
+  $('modeFixed').addEventListener('click', function(){ setMode('fixed'); });
+  $('modePct').addEventListener('click', function(){ setMode('pct'); });
+  $('btnClear').addEventListener('click', function(){
+    $('fxInput').value = ''; calc(); $('fxInput').focus();
+  });
+  document.querySelectorAll('.qs').forEach(function(inp){
+    inp.addEventListener('input', function(){ saveCfg(); renderQuick(); });
+  });
+})();
+</script>
+</body>
+</html>
